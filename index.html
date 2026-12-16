@@ -1299,7 +1299,6 @@ function jsonResponse_(obj) {
             loadSavedGasUrl();
             setupDropZones();
             renderInitialWordPool();
-            // ซิงค์รายชื่อนักเรียนจาก Google Sheet เบื้องหลังเพื่อให้ค้นหารหัสนักเรียนได้ล่าสุดเสมอ
             silentSyncRosterFromSheet();
         });
 
@@ -1338,7 +1337,6 @@ function jsonResponse_(obj) {
                         room: String(r.Room || '').trim()
                     }));
                     saveStudentsDB();
-                    // ตรวจสอบซ้ำเผื่อนักเรียนกำลังพิมพ์รหัสอยู่
                     const idInput = document.getElementById('loginStudentIdInput');
                     if (idInput && idInput.value.trim()) {
                         idInput.dispatchEvent(new Event('input'));
