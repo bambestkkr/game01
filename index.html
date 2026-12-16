@@ -104,7 +104,7 @@
                 </div>
             </div>
 
-            <!-- ฝั่งขวา: ฟอร์มกรอกข้อมูลนักเรียน -->
+            <!-- ฝั่งขวา: ฟอร์มกรอกรหัสประจำตัวนักเรียน -->
             <div class="md:w-7/12 p-5 sm:p-7 flex flex-col justify-center bg-white relative">
                 <button onclick="openAdminModal()" title="เมนูสำหรับคุณครู (Admin)"
                     class="absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 text-xs font-bold flex items-center gap-1 transition">
@@ -112,47 +112,88 @@
                     <span>Admin</span>
                 </button>
 
-                <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 mb-1">ลงทะเบียนเข้าทำใบงาน</h3>
-                <p class="text-xs sm:text-sm text-slate-500 mb-4">กรอกห้องเรียนและเลขที่ ระบบจะค้นหาชื่อให้อัตโนมัติ (หรือพิมพ์ชื่อเองได้)</p>
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 mb-1">เข้าสู่ระบบทำใบงานเกม</h3>
+                <p id="loginModeSubtitle" class="text-xs sm:text-sm text-slate-500 mb-4">กรอกรหัสประจำตัวนักเรียน ระบบจะดึงข้อมูลให้อัตโนมัติ</p>
 
                 <form id="registerForm" onsubmit="startGame(event)" class="space-y-3.5">
-                    <div class="grid grid-cols-2 gap-3">
+                    <!-- โหมด 1: ค้นหาด้วยรหัสประจำตัวนักเรียน (Default) -->
+                    <div id="studentIdLoginSection" class="space-y-3">
                         <div>
-                            <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">ห้องเรียน <span class="text-rose-500">*</span></label>
-                            <div class="flex items-center rounded-xl border-2 border-slate-200 focus-within:border-sky-500 overflow-hidden bg-slate-50">
-                                <span class="px-3 py-2 bg-sky-100 text-sky-800 font-extrabold text-sm select-none">ม.2/</span>
-                                <input type="text" id="roomSuffixInput" required placeholder="เช่น 1" maxlength="3"
-                                    class="w-full px-2.5 py-2 text-sm font-bold text-slate-800 bg-transparent focus:outline-none">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs sm:text-sm font-bold text-slate-700">รหัสประจำตัวนักเรียน <span class="text-rose-500">*</span></label>
+                                <span id="rosterSyncIndicator" class="text-[11px] font-semibold text-sky-600"></span>
+                            </div>
+                            <div class="relative">
+                                <input type="text" id="loginStudentIdInput" inputmode="numeric" placeholder="เช่น 24148"
+                                    class="w-full px-4 py-3 rounded-xl border-2 border-sky-200 focus:border-sky-500 focus:outline-none text-base sm:text-lg font-extrabold tracking-wider text-slate-800 bg-sky-50/40">
+                                <i data-lucide="id-card" class="w-5 h-5 text-sky-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <!-- การ์ดแสดงข้อมูลนักเรียนที่ดึงพบ -->
+                        <div id="matchedStudentCard" class="hidden p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex items-center gap-3 transition-all">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                <i data-lucide="user-check" class="w-6 h-6"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wide">✓ พบข้อมูลนักเรียนในระบบ</div>
+                                <div id="matchedFullnameText" class="text-base font-extrabold text-slate-800 truncate">-</div>
+                                <div id="matchedRoomNumberText" class="text-xs font-bold text-emerald-800 mt-0.5">-</div>
+                            </div>
+                        </div>
+
+                        <!-- ข้อความแจ้งเตือนเมื่อกรอกรหัสแล้วไม่พบในระบบ -->
+                        <div id="notFoundStudentCard" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between gap-2">
+                            <span>ไม่พบรหัสนักเรียนนี้ในรายชื่อ</span>
+                            <button type="button" onclick="toggleManualRegisterMode(true)" class="font-extrabold underline text-indigo-700 hover:text-indigo-900 shrink-0">
+                                กรอกชื่อ-ห้องเอง ➔
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- โหมด 2: กรอกข้อมูลเอง (สำรองกรณีนักเรียนใหม่/ไม่มีรหัสในระบบ) -->
+                    <div id="manualLoginSection" class="hidden space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">ห้องเรียน <span class="text-rose-500">*</span></label>
+                                <div class="flex items-center rounded-xl border-2 border-slate-200 focus-within:border-sky-500 overflow-hidden bg-slate-50">
+                                    <span class="px-3 py-2 bg-sky-100 text-sky-800 font-extrabold text-sm select-none">ม.2/</span>
+                                    <input type="text" id="roomSuffixInput" placeholder="เช่น 1" maxlength="3"
+                                        class="w-full px-2.5 py-2 text-sm font-bold text-slate-800 bg-transparent focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">เลขที่ <span class="text-rose-500">*</span></label>
+                                <input type="number" id="numberInput" min="1" max="60" placeholder="เช่น 15"
+                                    class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-sm font-bold bg-slate-50">
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">เลขที่ <span class="text-rose-500">*</span></label>
-                            <input type="number" id="numberInput" required min="1" max="60" placeholder="เช่น 15"
-                                class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-sm font-bold bg-slate-50">
+                            <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">ชื่อ - นามสกุล <span class="text-rose-500">*</span></label>
+                            <input type="text" id="fullnameInput" placeholder="เช่น ด.ช.ณภัทร สังข์พุก"
+                                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-sm font-semibold bg-slate-50">
                         </div>
                     </div>
 
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="text-xs sm:text-sm font-bold text-slate-700">ชื่อ - นามสกุล <span class="text-rose-500">*</span></label>
-                            <span id="autoFillStatusBadge" class="hidden text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                                ✓ พบข้อมูลในระบบแล้ว
-                            </span>
-                        </div>
-                        <input type="text" id="fullnameInput" required placeholder="เช่น ด.ช.ณภัทร สังข์พุก"
-                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-sm font-semibold bg-slate-50">
-                    </div>
-
-                    <button type="submit"
+                    <button type="submit" id="startGameBtn"
                         class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-extrabold text-base shadow-lg shadow-sky-500/30 flex items-center justify-center gap-2 transition transform active:scale-98 mt-2">
                         <i data-lucide="play-circle" class="w-5 h-5"></i>
                         <span>เริ่มทำใบงานเกม</span>
                     </button>
+
+                    <!-- ปุ่มสลับโหมดการเข้าใช้งาน -->
+                    <div class="text-center pt-0.5">
+                        <button type="button" id="toggleLoginModeBtn" onclick="toggleManualRegisterMode()"
+                            class="text-xs font-bold text-slate-500 hover:text-indigo-600 underline transition">
+                            ไม่มีรหัสประจำตัวนักเรียน? คลิกเพื่อกรอกชื่อ-ห้องเรียนเอง
+                        </button>
+                    </div>
                 </form>
 
                 <!-- Footer หน้าลงทะเบียน -->
-                <footer class="mt-5 pt-3 border-t border-slate-100 text-center text-xs text-slate-400 font-medium">
+                <footer class="mt-4 pt-3 border-t border-slate-100 text-center text-xs text-slate-400 font-medium">
                     พัฒนาโดย Kroojaae @2569
                 </footer>
             </div>
@@ -232,7 +273,7 @@
                 </div>
             </div>
 
-            <!-- กล่องตรงกลาง: แผนภาพระบบสั่งซื้อออนไลน์ (SVG คมชัดสมส่วน) -->
+            <!-- กล่องตรงกลาง: ระบบสั่งซื้อออนไลน์ (SVG คมชัดสมส่วน) -->
             <div class="bg-white rounded-2xl border-2 border-sky-300 shadow-xs flex flex-col items-center justify-between p-2 relative overflow-hidden min-h-[190px] lg:min-h-0">
                 <div class="px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white font-heading font-extrabold text-sm sm:text-base md:text-lg tracking-wide shadow-sm shrink-0 flex items-center gap-1.5">
                     <span>✨ ระบบสั่งซื้อออนไลน์</span>
@@ -1222,8 +1263,8 @@ function jsonResponse_(obj) {
 
         // ==================== ค่าเริ่มต้นการเชื่อมต่อฐานข้อมูลหลัก (Default DB Config) ====================
         const DEFAULT_DB_CONFIG = {
-            sheetId: '1aGO5NPsynnhe8giYOeXSRoP6u_SjBUtWDFoqvzzHyA4', // ใส่ Google Sheet ID เริ่มต้นที่นี่ (ถ้ามี)
-            webAppUrl: 'https://script.google.com/macros/s/AKfycbyHzDVCryFk9xPK4MCIFt_-fZLyWGAMCyc50Vv3Fzzc6GBcCw6xmujewu5pvR30rXlpNw/exec' // ใส่ Web App URL (/exec) เริ่มต้นที่นี่ (ถ้ามี)
+            sheetId: '1aGO5NPsynnhe8giYOeXSRoP6u_SjBUtWDFoqvzzHyA4',
+            webAppUrl: 'https://script.google.com/macros/s/AKfycbyHzDVCryFk9xPK4MCIFt_-fZLyWGAMCyc50Vv3Fzzc6GBcCw6xmujewu5pvR30rXlpNw/exec'
         };
         const TARGET_SCHEMA_VERSION = 'v2.0';
 
@@ -1241,6 +1282,8 @@ function jsonResponse_(obj) {
         let studentsDB = [];
         let scoresDB = [];
         let studentInfo = { studentId: '', room: '', number: '', fullname: '' };
+        let matchedStudentById = null;
+        let isManualLoginMode = false;
         let timerInterval = null;
         let secondsElapsed = 0;
         let selectedChipId = null;
@@ -1256,6 +1299,8 @@ function jsonResponse_(obj) {
             loadSavedGasUrl();
             setupDropZones();
             renderInitialWordPool();
+            // ซิงค์รายชื่อนักเรียนจาก Google Sheet เบื้องหลังเพื่อให้ค้นหารหัสนักเรียนได้ล่าสุดเสมอ
+            silentSyncRosterFromSheet();
         });
 
         function initDefaultDbConfig() {
@@ -1274,23 +1319,105 @@ function jsonResponse_(obj) {
             };
         }
 
+        // ซิงค์รายชื่อนักเรียนเงียบๆ ตอนเปิดหน้าเว็บ เพื่อให้นักเรียนค้นหารหัสประจำตัวได้ทันที
+        async function silentSyncRosterFromSheet() {
+            const cfg = getActiveDbConfig();
+            if (!cfg.webAppUrl) return;
+            const indicator = document.getElementById('rosterSyncIndicator');
+            try {
+                if (indicator) indicator.textContent = 'กำลังอัปเดตรายชื่อ...';
+                const res = await fetch(`${cfg.webAppUrl}?action=syncAll&sheetId=${encodeURIComponent(cfg.sheetId)}`);
+                const data = await res.json();
+                if (data.status === 'success' && Array.isArray(data.students) && data.students.length > 0) {
+                    studentsDB = data.students.map(r => ({
+                        studentId: String(r.StudentID || '').trim(),
+                        prefix: String(r.Prefix || '').trim(),
+                        firstName: String(r.FirstName || '').trim(),
+                        lastName: String(r.LastName || '').trim(),
+                        number: String(r.Number || '').trim(),
+                        room: String(r.Room || '').trim()
+                    }));
+                    saveStudentsDB();
+                    // ตรวจสอบซ้ำเผื่อนักเรียนกำลังพิมพ์รหัสอยู่
+                    const idInput = document.getElementById('loginStudentIdInput');
+                    if (idInput && idInput.value.trim()) {
+                        idInput.dispatchEvent(new Event('input'));
+                    }
+                }
+                if (indicator) indicator.textContent = '';
+            } catch (e) {
+                if (indicator) indicator.textContent = '';
+            }
+        }
+
+        // สลับระหว่างโหมดกรอก "รหัสประจำตัวนักเรียน" กับโหมด "กรอกชื่อ-ห้องเอง"
+        function toggleManualRegisterMode(forceManual = null) {
+            isManualLoginMode = forceManual !== null ? forceManual : !isManualLoginMode;
+            const idSection = document.getElementById('studentIdLoginSection');
+            const manualSection = document.getElementById('manualLoginSection');
+            const subtitle = document.getElementById('loginModeSubtitle');
+            const toggleBtn = document.getElementById('toggleLoginModeBtn');
+
+            if (isManualLoginMode) {
+                idSection.classList.add('hidden');
+                manualSection.classList.remove('hidden');
+                subtitle.textContent = 'กรอกห้องเรียน เลขที่ และชื่อ-นามสกุล เพื่อเริ่มทำใบงาน';
+                toggleBtn.textContent = '← กลับไปใช้รหัสประจำตัวนักเรียน';
+                setTimeout(() => document.getElementById('roomSuffixInput').focus(), 50);
+            } else {
+                manualSection.classList.add('hidden');
+                idSection.classList.remove('hidden');
+                subtitle.textContent = 'กรอกรหัสประจำตัวนักเรียน ระบบจะดึงข้อมูลให้อัตโนมัติ';
+                toggleBtn.textContent = 'ไม่มีรหัสประจำตัวนักเรียน? คลิกเพื่อกรอกชื่อ-ห้องเรียนเอง';
+                setTimeout(() => document.getElementById('loginStudentIdInput').focus(), 50);
+            }
+        }
+
         function startGame(e) {
             e.preventDefault();
-            const roomSuffix = document.getElementById('roomSuffixInput').value.trim();
-            const numberVal = document.getElementById('numberInput').value.trim();
-            const fullnameVal = document.getElementById('fullnameInput').value.trim();
 
-            if (!roomSuffix || !numberVal || !fullnameVal) return;
+            if (!isManualLoginMode) {
+                const enteredId = document.getElementById('loginStudentIdInput').value.trim();
+                if (!enteredId) {
+                    showToast('กรุณากรอกรหัสประจำตัวนักเรียนก่อนเริ่มเกม');
+                    document.getElementById('loginStudentIdInput').focus();
+                    return;
+                }
 
-            const roomFull = `ม.2/${roomSuffix}`;
-            const matchedStudent = studentsDB.find(s => s.room.trim() === roomFull && String(s.number).trim() === numberVal);
+                const found = studentsDB.find(s => String(s.studentId).trim() === enteredId);
+                if (!found) {
+                    document.getElementById('notFoundStudentCard').classList.remove('hidden');
+                    showToast('ไม่พบรหัสนักเรียนนี้ในระบบ กรุณาตรวจสอบหรือคลิกกรอกข้อมูลเอง');
+                    return;
+                }
 
-            studentInfo = {
-                studentId: matchedStudent ? matchedStudent.studentId : '-',
-                room: roomFull,
-                number: numberVal,
-                fullname: fullnameVal
-            };
+                const fullName = `${found.prefix}${found.firstName} ${found.lastName}`.trim();
+                studentInfo = {
+                    studentId: String(found.studentId).trim(),
+                    room: String(found.room).trim(),
+                    number: String(found.number).trim(),
+                    fullname: fullName
+                };
+            } else {
+                const roomSuffix = document.getElementById('roomSuffixInput').value.trim();
+                const numberVal = document.getElementById('numberInput').value.trim();
+                const fullnameVal = document.getElementById('fullnameInput').value.trim();
+
+                if (!roomSuffix || !numberVal || !fullnameVal) {
+                    showToast('กรุณากรอกห้องเรียน เลขที่ และชื่อ-นามสกุลให้ครบถ้วน');
+                    return;
+                }
+
+                const roomFull = `ม.2/${roomSuffix}`;
+                const matchedStudent = studentsDB.find(s => s.room.trim() === roomFull && String(s.number).trim() === numberVal);
+
+                studentInfo = {
+                    studentId: matchedStudent ? matchedStudent.studentId : '-',
+                    room: roomFull,
+                    number: numberVal,
+                    fullname: fullnameVal
+                };
+            }
 
             document.getElementById('displayStudentBadge').textContent = `${studentInfo.room} เลขที่ ${studentInfo.number} ${studentInfo.fullname}`;
             document.getElementById('registerModal').classList.add('hidden');
@@ -1531,9 +1658,12 @@ function jsonResponse_(obj) {
 
         function playNextStudent() {
             document.getElementById('resultModal').classList.add('hidden');
+            document.getElementById('loginStudentIdInput').value = '';
+            document.getElementById('matchedStudentCard').classList.add('hidden');
+            document.getElementById('notFoundStudentCard').classList.add('hidden');
             document.getElementById('numberInput').value = '';
             document.getElementById('fullnameInput').value = '';
-            document.getElementById('autoFillStatusBadge').classList.add('hidden');
+            toggleManualRegisterMode(false);
             document.getElementById('registerModal').classList.remove('hidden');
         }
 
@@ -1892,30 +2022,39 @@ function jsonResponse_(obj) {
         }
 
         function setupAutoFillListener() {
-            const roomInput = document.getElementById('roomSuffixInput');
-            const numInput = document.getElementById('numberInput');
-            const nameInput = document.getElementById('fullnameInput');
-            const badge = document.getElementById('autoFillStatusBadge');
+            const idInput = document.getElementById('loginStudentIdInput');
+            const matchedCard = document.getElementById('matchedStudentCard');
+            const notFoundCard = document.getElementById('notFoundStudentCard');
+            const nameEl = document.getElementById('matchedFullnameText');
+            const roomNumEl = document.getElementById('matchedRoomNumberText');
 
-            const tryMatch = () => {
-                const rVal = roomInput.value.trim();
-                const nVal = numInput.value.trim();
-                if (!rVal || !nVal) {
-                    badge.classList.add('hidden');
+            idInput.addEventListener('input', () => {
+                const val = idInput.value.trim();
+                if (!val) {
+                    matchedStudentById = null;
+                    matchedCard.classList.add('hidden');
+                    notFoundCard.classList.add('hidden');
                     return;
                 }
-                const targetRoom = `ม.2/${rVal}`;
-                const found = studentsDB.find(s => s.room.trim() === targetRoom && String(s.number).trim() === nVal);
-                if (found) {
-                    nameInput.value = `${found.prefix}${found.firstName} ${found.lastName}`.trim();
-                    badge.classList.remove('hidden');
-                } else {
-                    badge.classList.add('hidden');
-                }
-            };
 
-            roomInput.addEventListener('input', tryMatch);
-            numInput.addEventListener('input', tryMatch);
+                const found = studentsDB.find(s => String(s.studentId).trim() === val);
+                if (found) {
+                    matchedStudentById = found;
+                    nameEl.textContent = `${found.prefix}${found.firstName} ${found.lastName}`.trim();
+                    roomNumEl.textContent = `ห้อง ${found.room} • เลขที่ ${found.number} (รหัส ${found.studentId})`;
+                    matchedCard.classList.remove('hidden');
+                    notFoundCard.classList.add('hidden');
+                    if (window.lucide) lucide.createIcons();
+                } else {
+                    matchedStudentById = null;
+                    matchedCard.classList.add('hidden');
+                    if (val.length >= 4) {
+                        notFoundCard.classList.remove('hidden');
+                    } else {
+                        notFoundCard.classList.add('hidden');
+                    }
+                }
+            });
         }
 
         function renderStudentTable() {
